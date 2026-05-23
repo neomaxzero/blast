@@ -1,0 +1,5 @@
+node_modules/
+viewer/dist/
+__pycache__/
+*.pyc
+.playwright-mcp/

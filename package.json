@@ -1,0 +1,20 @@
+{
+  "name": "pr-impact-map",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:organism-viewer": "vite build --config viewer/vite.config.js && node viewer/scripts/inline-build.mjs",
+    "dev:analyze": "npm run build:organism-viewer && node scripts/pr-impact-map-server.js",
+    "test": "npm run build:organism-viewer && node --test tests/pr-impact-map-server.test.js && python3 -m unittest tests/test_pr_impact_map.py"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "^1.170.7",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "three": "^0.184.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.0.2",
+    "vite": "^8.0.14"
+  }
+}
