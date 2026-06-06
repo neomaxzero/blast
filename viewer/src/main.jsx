@@ -3,6 +3,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { OrganismPage } from "./OrganismPage.jsx";
 import { readImpactData } from "./impactData.js";
+import { DEFAULT_VISUALIZATION_ALGORITHM, isVisualizationAlgorithm } from "./visualizationAlgorithms.js";
 import "./styles.css";
 
 const impactData = readImpactData();
@@ -22,19 +23,30 @@ function OrganismRoute() {
     <OrganismPage
       data={impactData}
       scope={search.scope}
+      visualization={search.viz}
       setScope={(scope) => navigate({ search: (previous) => ({ ...previous, scope }) })}
+      setVisualization={(viz) => navigate({ search: (previous) => ({ ...previous, viz }) })}
     />
   );
+}
+
+function validatedScope(search) {
+  if (search.scope === "full" || search.scope === "impact" || search.scope === "health") {
+    return search.scope;
+  }
+  return impactData.meta.organismScope || "impact";
+}
+
+function validatedVisualization(search) {
+  return isVisualizationAlgorithm(search.viz) ? search.viz : DEFAULT_VISUALIZATION_ALGORITHM;
 }
 
 indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
   validateSearch: (search) => ({
-    scope:
-      search.scope === "full" || search.scope === "impact"
-        ? search.scope
-        : impactData.meta.organismScope || "impact",
+    scope: validatedScope(search),
+    viz: validatedVisualization(search),
   }),
   component: OrganismRoute,
 });
@@ -43,10 +55,8 @@ artifactRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "$",
   validateSearch: (search) => ({
-    scope:
-      search.scope === "full" || search.scope === "impact"
-        ? search.scope
-        : impactData.meta.organismScope || "impact",
+    scope: validatedScope(search),
+    viz: validatedVisualization(search),
   }),
   component: OrganismRoute,
 });

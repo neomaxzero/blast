@@ -38,7 +38,7 @@ Use `--organism-scope full` when you want an atlas view of the whole repo organi
 
 The organism renderer is a small Vite/React frontend under `viewer/`. Build it before generating `--organism-out`; the Python CLI injects PR impact data into the built single-file template.
 
-## Paste a GitHub Commit URL
+## Paste a GitHub Repository or Commit URL
 
 For local exploration, run the analyzer server:
 
@@ -46,17 +46,35 @@ For local exploration, run the analyzer server:
 npm run dev:analyze
 ```
 
-Open the printed local URL, paste a GitHub commit URL like:
+Open the printed local URL, paste a GitHub repository URL to analyze the latest commit on its default branch:
+
+```text
+https://github.com/facebook/react
+```
+
+You can also paste a specific GitHub commit URL like:
 
 ```text
 https://github.com/facebook/react/commit/b91823e21434ac665450e67ddc6f816710255938
 ```
 
-The viewer posts to `/api/analyze-commit`, the local server keeps a cached clone of the public repository, compares the commit with its first parent, and returns fresh impact JSON to the TanStack/React viewer. No GitHub PR comment is created.
+The viewer posts to `/api/analyze-commit`, the local server keeps a cached clone of the public repository, compares the resolved commit with its first parent, and returns fresh impact JSON to the TanStack/React viewer. No GitHub PR comment is created.
 
-This mode currently supports public `github.com/<owner>/<repo>/commit/<sha>` URLs. Standalone HTML artifacts generated in CI still work without a server, but pasted URLs require `npm run dev:analyze`.
+This mode currently supports public `github.com/<owner>/<repo>` and `github.com/<owner>/<repo>/commit/<sha>` URLs. Standalone HTML artifacts generated in CI still work without a server, but pasted URLs require `npm run dev:analyze`.
 
 Repository clones are cached at `~/.cache/pr-impact-map/repos/<owner>/<repo>` by default, so analyzing a second commit from the same repo fetches into the existing clone instead of cloning again. Set `PR_IMPACT_MAP_CACHE_DIR=/path/to/cache` to use a different location, or delete that cache directory to force fresh clones.
+
+## Pick a Local Repository
+
+You can also map private repositories without GitHub or the CLI:
+
+```bash
+npm run dev:analyze
+```
+
+Open the printed local URL, switch to **Local repository**, browse to a git repo under your home directory or paste its folder path, then choose base and head refs. The server validates the folder with local `git` commands, runs `scripts/pr-impact-map.py` in that repo, and renders the impact map plus Markdown summary in the existing viewer.
+
+Local mode does not clone, upload, or call GitHub. Recent repos are remembered by the browser on your machine. Dependency graph edges are strongest for JavaScript/TypeScript including aliases, Python, and Go; other tracked files still appear in Atlas even when no dependency edges can be inferred.
 
 ## What It Analyzes
 
@@ -68,13 +86,13 @@ The script reads:
 
 Atlas cells come from `git ls-files`, so every tracked file appears in the full organism even when the analyzer cannot infer dependencies for that file type.
 
-It builds a conservative dependency graph for common source files:
+Markdown-only runs build a conservative dependency graph centered on the changed source files and the reverse dependents found within `--max-depth`. JSON and organism artifacts parse the whole supported source set so Atlas edges and dependent counts describe the full repo:
 
-- JavaScript/TypeScript: `import`, `export ... from`, `require(...)`, and static dynamic `import(...)` with relative path resolution for `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, and `index` files.
+- JavaScript/TypeScript: `import`, `export ... from`, `require(...)`, and static dynamic `import(...)` with relative path resolution, local `tsconfig.json` / `jsconfig.json` path aliases, and root `package.json` workspaces for `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, and `index` files.
 - Python: `import x`, `from x import y`, and relative imports where they can be mapped to local files.
 - Go: package imports when they can be matched to local `.go` files.
 
-Non-relative package imports and unresolved imports are skipped. Dependency arteries are drawn only when the analyzer confidently resolves a local file.
+Non-relative package imports are skipped unless they resolve confidently through local JS/TS path aliases or package workspaces. Confidently resolved local imports are drawn as solid dependency arteries; unresolved or ambiguous local best-effort matches are retained as inferred edges.
 
 File roles are generic:
 
@@ -115,7 +133,8 @@ The Mermaid diagram uses:
 
 - Red nodes for directly changed files.
 - Blue nodes for indirectly impacted files.
-Only confidently resolved local dependency edges are included.
+
+Solid edges are confidently resolved local dependencies; dashed edges are inferred local best-effort matches.
 
 ## Impact Organism
 
@@ -124,7 +143,7 @@ The organism view is a static HTML artifact powered by a TanStack Router + React
 Scopes:
 
 - `impact`: the default focused view. It shows only directly changed files and indirectly impacted files.
-- `full`: atlas view. It renders every tracked repo file as the primary organism using opaque `THREE.InstancedMesh` cells. Cells are colored by generic file role, spatially grouped by repo organ, and every confidently resolved local dependency edge is drawn as a visible connection.
+- `full`: atlas view. It renders every tracked repo file as the primary organism using opaque `THREE.InstancedMesh` cells. Cells are colored by generic file role, spatially grouped by repo organ, and dependency edges are drawn across the whole parsed repo.
 
 Inside the generated HTML, use the `Impact` / `Atlas` toggle in the summary panel to switch views. You can also open a specific scope directly with `?scope=impact` or `?scope=full`.
 

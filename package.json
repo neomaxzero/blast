@@ -4,11 +4,13 @@
   "type": "module",
   "scripts": {
     "build:organism-viewer": "vite build --config viewer/vite.config.js && node viewer/scripts/inline-build.mjs",
-    "dev:analyze": "npm run build:organism-viewer && node scripts/pr-impact-map-server.js",
-    "test": "npm run build:organism-viewer && node --test tests/pr-impact-map-server.test.js && python3 -m unittest tests/test_pr_impact_map.py"
+    "dev:analyze": "node scripts/dev-analyze-watch.mjs",
+    "serve:analyze": "npm run build:organism-viewer && node scripts/pr-impact-map-server.js",
+    "test": "npm run build:organism-viewer && node --test tests/pr-impact-map-server.test.js tests/review-comprehension.test.js && python3 -m unittest tests/test_pr_impact_map.py tests/test_reviewer_usefulness_eval.py"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.170.7",
+    "lucide-react": "^1.16.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "three": "^0.184.0"
